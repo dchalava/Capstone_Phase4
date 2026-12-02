@@ -1,6 +1,6 @@
 # NetPluse API
 
-An in-memory FastAPI device API organized into route, service, repository, and event modules. Device data is lost when the process stops.
+An in-memory FastAPI device API organized into route, service, repository, and event modules. Device and alert data reset when the application process restarts.
 
 Install dependencies and start the development server from the project root:
 

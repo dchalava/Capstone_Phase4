@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from app.models import AlertResponse
 
 if TYPE_CHECKING:
-    from app.repositories.device_repository import DeviceRepositoryProtocol
+    from app.repositories.contracts import DeviceRepository
 
 
 @dataclass(frozen=True)
@@ -23,7 +23,7 @@ def publish(event: DeviceEvent) -> None:
 
 
 def create_offline_alert(
-    repository: DeviceRepositoryProtocol,
+    repository: DeviceRepository,
     device_id: int,
 ) -> None:
     alert = AlertResponse(

@@ -1,5 +1,3 @@
-from typing import Protocol
-
 from app.models import (
     AlertResponse,
     Device,
@@ -8,26 +6,6 @@ from app.models import (
     DeviceUpdate,
     StatusUpdate,
 )
-
-
-class DeviceRepositoryProtocol(Protocol):
-    def add_device(self, data: DeviceCreate | Device) -> Device: ...
-
-    def list_devices(self) -> list[Device]: ...
-
-    def get_device(self, device_id: int) -> Device | None: ...
-
-    def update_status(
-        self,
-        device_id: int,
-        status: DeviceStatus | StatusUpdate,
-    ) -> Device | None: ...
-
-    def save_alert(self, alert: AlertResponse) -> AlertResponse: ...
-
-    def list_alerts(self) -> list[AlertResponse]: ...
-
-    def delete_device(self, device_id: int) -> Device | None: ...
 
 
 class InMemoryDeviceRepository:

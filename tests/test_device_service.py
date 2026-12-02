@@ -1,9 +1,11 @@
+import asyncio
 from datetime import datetime, timezone
 
 import pytest
 
 from app.models import DeviceCreate, StatusUpdate
 from app.repositories.device_repository import InMemoryDeviceRepository
+from app.services.probe import simulate_device_probe
 from app.services.device_service import (
     DeviceAlreadyExistsError,
     DeviceNotFoundError,
@@ -105,3 +107,56 @@ def test_repeated_offline_update_does_not_create_another_alert(
     service.update_status(device.device_id, StatusUpdate(status="offline"))
 
     assert len(repository.list_alerts()) == 1
+
+
+def test_empty_device_summary(
+    service_and_repository: tuple[InMemoryDeviceRepository, DeviceService],
+) -> None:
+    _, service = service_and_repository
+
+    assert service.get_device_summary().model_dump() == {
+        "total_devices": 0,
+        "online_count": 0,
+        "offline_count": 0,
+        "device_types": [],
+    }
+
+
+def test_populated_summary_has_sorted_unique_types_and_correct_status_counts(
+    service_and_repository: tuple[InMemoryDeviceRepository, DeviceService],
+) -> None:
+    _, service = service_and_repository
+    devices = [
+        DeviceCreate(name="Switch A", device_type="switch", ip_address="192.0.2.10"),
+        DeviceCreate(name="Router", device_type="router", ip_address="192.0.2.11"),
+        DeviceCreate(name="Server", device_type="server", ip_address="192.0.2.12"),
+        DeviceCreate(name="Switch B", device_type="switch", ip_address="192.0.2.13"),
+    ]
+    registered = [service.register(device) for device in devices]
+    service.update_status(registered[1].device_id, StatusUpdate(status="offline"))
+
+    assert service.get_device_summary().model_dump() == {
+        "total_devices": 4,
+        "online_count": 3,
+        "offline_count": 1,
+        "device_types": ["router", "server", "switch"],
+    }
+
+
+def test_simulated_probe_result(
+    service_and_repository: tuple[InMemoryDeviceRepository, DeviceService],
+) -> None:
+    repository, service = service_and_repository
+    device = service.register(
+        DeviceCreate(name="Probe router", device_type="router", ip_address="192.0.2.20")
+    )
+
+    result = asyncio.run(simulate_device_probe("router-1"))
+
+    assert result == {
+        "device_id": "router-1",
+        "reachable": True,
+        "simulated": True,
+    }
+    assert service.get(device.device_id).status == "online"
+    assert repository.list_alerts() == []
